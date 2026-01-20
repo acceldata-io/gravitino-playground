@@ -31,4 +31,7 @@ echo "Finish downloading"
 echo "Start the Gravitino Server"
 /bin/bash /root/gravitino/bin/gravitino.sh start &
 sleep 3
-tail -f /root/gravitino/logs/gravitino-server.log
+LOG_FILE=/root/gravitino/logs/gravitino-server.log
+mkdir -p /root/gravitino/logs
+touch "${LOG_FILE}"
+tail -F "${LOG_FILE}"

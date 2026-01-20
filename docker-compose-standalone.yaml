@@ -1,0 +1,38 @@
+services:
+  gravitino:
+    image: repo1.acceldata.dev:8086/xdp-images/xstore:ranger-agent-5-xdp-client
+    container_name: gravitino-standalone
+    entrypoint: /bin/bash /tmp/gravitino/init.sh
+    ports:
+      - "8090:8090"
+      - "9001:9001"
+    environment:
+      - GRAVITINO_SERVICE_ADMIN=${GRAVITINO_SERVICE_ADMIN:-admin}
+      - GRAVITINO_BOOTSTRAP_DISABLED=true
+      - API_ACCESS_KEY=QDOVDTLT2JLX8ZW
+      - API_SECRET_KEY=SZX9M1FLJCV5UTAZK45G46PU4MMQ0G
+    volumes:
+      - ./init/gravitino:/tmp/gravitino
+      - ./init/common:/tmp/common
+      - ./data/gravitino/db:/root/gravitino/data
+    restart: unless-stopped
+
+  trino:
+    image: apache/gravitino-playground:${TRINO_IMAGE_TAG}
+    container_name: playground-trino
+    depends_on:
+      - gravitino
+    ports:
+      - "18080:8080"
+    environment:
+      - GRAVITINO_HOST_IP=gravitino
+      - GRAVITINO_HOST_PORT=8090
+      - GRAVITINO_METALAKE_NAME=${GRAVITINO_METALAKE_NAME:-metalake_demo}
+      - GRAVITINO_BASIC_AUTH=${GRAVITINO_BASIC_AUTH:-}
+      - TRINO_USER=${TRINO_USER:-analyst}
+      - TRINO_STANDALONE=true
+    entrypoint: /bin/bash /tmp/trino/init.sh
+    volumes:
+      - ./init/trino:/tmp/trino
+      - ./init/common:/tmp/common
+    restart: unless-stopped
