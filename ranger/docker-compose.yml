@@ -1,0 +1,111 @@
+services:
+  ranger-db:
+    image: postgres:15
+    container_name: ranger-db
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: rangerR0cks!
+      POSTGRES_DB: ranger
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./compose/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d ranger -h 127.0.0.1 -p 5432"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  ranger-admin:
+    image: repo1.acceldata.dev:8086/xdp-images/ranger:archit-250-3362-1.2-xstore
+    container_name: ranger-admin
+    depends_on:
+      ranger-db:
+        condition: service_healthy
+    ports:
+      - "6080:6080"
+    volumes:
+      - ../healthcheck:/tmp/healthcheck
+      - ../init/ranger:/tmp/ranger
+    healthcheck:
+      test: ["CMD", "/tmp/healthcheck/ranger-healthcheck.sh"]
+      interval: 5s
+      timeout: 60s
+      retries: 5
+      start_period: 120s
+    restart: unless-stopped
+
+  gravitino:
+    image: ${GRAVITINO_IMAGE:-repo1.acceldata.dev:8086/xdp-images/xstore:ranger-agent-4-xdp-client}
+    entrypoint: /bin/bash /tmp/gravitino/init.sh
+    ports:
+      - "8090:8090"
+      - "9001:9001"
+    container_name: playground-gravitino
+    depends_on:
+      ranger-admin:
+        condition: service_healthy
+    environment:
+      - GRAVITINO_SERVICE_ADMIN=${GRAVITINO_SERVICE_ADMIN:-admin}
+    volumes:
+      - ../healthcheck:/tmp/healthcheck
+      - ../init/gravitino:/tmp/gravitino
+      - ../init/common:/tmp/common
+      - ../data/gravitino/db:/root/gravitino/data
+    healthcheck:
+      test: ["CMD", "/tmp/healthcheck/gravitino-healthcheck.sh"]
+      interval: 5s
+      timeout: 60s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  spark:
+    image: spark:latest
+    container_name: playground-spark
+    depends_on:
+      gravitino:
+        condition: service_healthy
+    entrypoint: /bin/bash /tmp/spark/init.sh
+    environment:
+      - HADOOP_USER_NAME=root
+      - HIVE_HOST_IP=hive
+      - MYSQL_HOST_IP=mysql
+      - GRAVITINO_USER=hbase
+      - SPARK_CONNECTOR_JAR=${SPARK_CONNECTOR_JAR:-gravitino-spark-connector-runtime-3.4_2.12-1.0.0.jar}
+      - GRAVITINO_VERSION=${GRAVITINO_VERSION:-1.0.0}
+    ports:
+      - "14040:4040"
+    volumes:
+      - ../init/spark:/tmp/spark
+      - ../init/common:/tmp/common
+    restart: unless-stopped
+
+  jupyter:
+    image: jupyter/pyspark-notebook:${JUPYTER_IMAGE_TAG:-spark-3.4.1}
+    container_name: playground-jupyter
+    ports:
+      - "18888:8888"
+    volumes:
+      - ../init/jupyter:/tmp/gravitino
+      - ../data/jupyter/data:/home/jovyan
+    entrypoint: /bin/bash /tmp/gravitino/init.sh
+    environment:
+      - SPARK_CONNECTOR_JAR=${SPARK_CONNECTOR_JAR:-gravitino-spark-connector-runtime-3.4_2.12-1.0.0.jar}
+    depends_on:
+      gravitino:
+        condition: service_healthy
+
+  postgresql:
+    image: postgres:15
+    container_name: playground-postgresql
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      ALLOW_IP_RANGE: 0.0.0.0/0
+    ports:
+      - "15432:5432"
+    volumes:
+      - ../init/postgres:/docker-entrypoint-initdb.d/
