@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <appender name="xa_log_appender" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${logdir}/ranger-admin-xa.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+      <fileNamePattern>${logdir}/ranger-admin-xa.log.%d{yyyy-MM-dd}.%i</fileNamePattern>
+      <maxHistory>30</maxHistory>
+      <timeBasedFileNamingAndTriggeringPolicy
+          class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
+        <maxFileSize>10MB</maxFileSize>
+      </timeBasedFileNamingAndTriggeringPolicy>
+    </rollingPolicy>
+    <encoder>
+      <pattern>%d{ISO8601} %-5p [%t] %c{1}:%L - %m%n</pattern>
+    </encoder>
+  </appender>
+
+  <logger name="org.apache.ranger.services.gravitino" level="debug" additivity="false">
+    <appender-ref ref="xa_log_appender"/>
+  </logger>
+
+  <root level="info">
+    <appender-ref ref="xa_log_appender"/>
+  </root>
+</configuration>

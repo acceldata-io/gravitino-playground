@@ -17,8 +17,27 @@ services:
       retries: 30
     restart: unless-stopped
 
+  gravitino-db:
+    image: postgres:15
+    container_name: gravitino-db
+    environment:
+      POSTGRES_USER: gravitino
+      POSTGRES_PASSWORD: gravitino
+      POSTGRES_DB: gravitino
+    ports:
+      - "25432:5432"
+    volumes:
+      - ../data/gravitino-db:/var/lib/postgresql/data
+      - ../data/gravitino-db/schema-1.1.0-postgresql.sql:/docker-entrypoint-initdb.d/schema-1.1.0-postgresql.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gravitino -d gravitino -h 127.0.0.1 -p 5432"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
   ranger-admin:
-    image: repo1.acceldata.dev:8086/xdp-images/ranger:archit-250-3362-1.2-xstore
+    image: ranger-admin-xstore:latest
     container_name: ranger-admin
     depends_on:
       ranger-db:
@@ -28,6 +47,7 @@ services:
     volumes:
       - ../healthcheck:/tmp/healthcheck
       - ../init/ranger:/tmp/ranger
+      - ../init/ranger/logback.xml:/etc/ranger/admin/conf/logback.xml:ro
     healthcheck:
       test: ["CMD", "/tmp/healthcheck/ranger-healthcheck.sh"]
       interval: 5s
@@ -44,6 +64,8 @@ services:
       - "9001:9001"
     container_name: playground-gravitino
     depends_on:
+      gravitino-db:
+        condition: service_healthy
       ranger-admin:
         condition: service_healthy
     environment:
