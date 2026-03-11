@@ -2,6 +2,7 @@
   "realm": "gravitino",
   "enabled": true,
   "displayName": "Gravitino",
+  "sslRequired": "none",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
@@ -33,6 +34,7 @@
     {
       "username": "admin",
       "enabled": true,
+      "email": "admin@gravitino.local",
       "emailVerified": true,
       "firstName": "Gravitino",
       "lastName": "Admin",
@@ -42,7 +44,8 @@
           "value": "admin",
           "temporary": false
         }
-      ]
+      ],
+      "requiredActions": []
     }
   ]
 }
