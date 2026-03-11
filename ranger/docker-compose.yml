@@ -37,7 +37,7 @@ services:
     restart: unless-stopped
 
   ranger-admin:
-    image: ranger-admin-xstore:latest
+    image: ranger-admin-xstore:XDP-527-1
     container_name: ranger-admin
     depends_on:
       ranger-db:
@@ -57,7 +57,7 @@ services:
     restart: unless-stopped
 
   gravitino:
-    image: ${GRAVITINO_IMAGE:-repo1.acceldata.dev:8086/xdp-images/xstore:ranger-agent-4-xdp-client}
+    image: 191579300362.dkr.ecr.us-east-1.amazonaws.com/acceldata/xdp/dp/xstore:XDP-527-1
     entrypoint: /bin/bash /tmp/gravitino/init.sh
     ports:
       - "8090:8090"
@@ -75,6 +75,7 @@ services:
       - ../init/gravitino:/tmp/gravitino
       - ../init/common:/tmp/common
       - ../data/gravitino/db:/root/gravitino/data
+      - ../init/gravitino/log4j2.properties:/root/gravitino/conf/log4j2.properties:ro
     healthcheck:
       test: ["CMD", "/tmp/healthcheck/gravitino-healthcheck.sh"]
       interval: 5s
