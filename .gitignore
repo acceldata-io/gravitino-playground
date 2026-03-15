@@ -2,4 +2,9 @@
 **/.DS_Store
 **/packages
 **/*.log
-data/
+data/*
+!data/jupyter/
+data/jupyter/*
+!data/jupyter/data/
+data/jupyter/data/*
+!data/jupyter/data/*.ipynb
