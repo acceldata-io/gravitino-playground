@@ -9,6 +9,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
+      - ../data/ranger-db:/var/lib/postgresql/data
       - ./compose/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U root -d ranger -h 127.0.0.1 -p 5432"]
@@ -28,7 +29,7 @@ services:
       - "25432:5432"
     volumes:
       - ../data/gravitino-db:/var/lib/postgresql/data
-      - ../data/gravitino-db/schema-1.1.0-postgresql.sql:/docker-entrypoint-initdb.d/schema-1.1.0-postgresql.sql:ro
+      - ../init/gravitino/schema-1.2.0-postgresql.sql:/docker-entrypoint-initdb.d/schema-1.2.0-postgresql.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U gravitino -d gravitino -h 127.0.0.1 -p 5432"]
       interval: 5s
@@ -37,27 +38,41 @@ services:
     restart: unless-stopped
 
   ranger-admin:
-    image: ranger-admin-xstore:XDP-527-1
+    image: 191579300362.dkr.ecr.us-east-1.amazonaws.com/acceldata/xdp/dp/ranger:XDP-1489-6
+    # Local/private image — avoid registry pull (fails on Docker Hub for this name).
+    pull_policy: missing
     container_name: ranger-admin
+    # Override the image's /home/ranger/scripts/ranger.sh, which never starts
+    # ranger-usersync but requires its PID and so crash-loops with exit 1.
+    # Our init.sh runs the same setup, then starts BOTH admin and usersync.
+    entrypoint: ["/bin/bash", "/tmp/ranger/init.sh"]
     depends_on:
       ranger-db:
         condition: service_healthy
     ports:
       - "6080:6080"
+    environment:
+      - API_ACCESS_KEY=${API_ACCESS_KEY}
+      - API_SECRET_KEY=${API_SECRET_KEY}
     volumes:
       - ../healthcheck:/tmp/healthcheck
+      # Full init tree (includes logback.xml at /tmp/ranger/logback.xml). Do not bind-mount
+      # anything under /opt/ranger/admin/conf before first setup: Ranger expects to replace
+      # admin/conf with a symlink; a pre-created directory breaks ln and setup loops forever.
+      # Do not mount a file under usersync/conf/: Docker creates that dir as root and UserSync
+      # setup cannot mkdir conf/cert (Permission denied). Use ../init/ranger -> /tmp/ranger;
+      # init.sh copies ranger-ugsync-site.xml from there after setup.
       - ../init/ranger:/tmp/ranger
-      - ../init/ranger/logback.xml:/etc/ranger/admin/conf/logback.xml:ro
     healthcheck:
       test: ["CMD", "/tmp/healthcheck/ranger-healthcheck.sh"]
-      interval: 5s
+      interval: 10s
       timeout: 60s
-      retries: 5
-      start_period: 120s
+      retries: 18
+      start_period: 240s
     restart: unless-stopped
 
   gravitino:
-    image: 191579300362.dkr.ecr.us-east-1.amazonaws.com/acceldata/xdp/dp/xstore:XDP-527-1
+    image: 191579300362.dkr.ecr.us-east-1.amazonaws.com/acceldata/xdp/dp/xstore:gravitino-merge-test-1
     entrypoint: /bin/bash /tmp/gravitino/init.sh
     ports:
       - "8090:8090"
@@ -69,7 +84,7 @@ services:
       ranger-admin:
         condition: service_healthy
     environment:
-      - GRAVITINO_SERVICE_ADMIN=${GRAVITINO_SERVICE_ADMIN:-admin}
+      - GRAVITINO_SERVICE_ADMIN=${GRAVITINO_SERVICE_ADMIN:-gravitinoadmin}
     volumes:
       - ../healthcheck:/tmp/healthcheck
       - ../init/gravitino:/tmp/gravitino
@@ -85,7 +100,7 @@ services:
     restart: unless-stopped
 
   spark:
-    image: apache/spark:3.5.0
+    image: apache/spark:3.4.1
     container_name: playground-spark
     depends_on:
       gravitino:
@@ -96,7 +111,7 @@ services:
       - HIVE_HOST_IP=hive
       - MYSQL_HOST_IP=mysql
       - GRAVITINO_USER=hbase
-      - SPARK_CONNECTOR_JAR=${SPARK_CONNECTOR_JAR:-gravitino-spark-connector-runtime-3.4_2.12-1.0.0.jar}
+      - SPARK_CONNECTOR_JAR=${SPARK_CONNECTOR_JAR:-gravitino-spark-connector-runtime-3.4_2.12-1.2.0.jar}
       - GRAVITINO_VERSION=${GRAVITINO_VERSION:-1.0.0}
     ports:
       - "14040:4040"
@@ -108,14 +123,20 @@ services:
   jupyter:
     image: jupyter/pyspark-notebook:${JUPYTER_IMAGE_TAG:-spark-3.4.1}
     container_name: playground-jupyter
+    user: root
     ports:
       - "18888:8888"
     volumes:
       - ../init/jupyter:/tmp/gravitino
+      - ../init/spark/packages:/tmp/spark-packages:ro
       - ../data/jupyter/data:/home/jovyan
     entrypoint: /bin/bash /tmp/gravitino/init.sh
     environment:
-      - SPARK_CONNECTOR_JAR=${SPARK_CONNECTOR_JAR:-gravitino-spark-connector-runtime-3.4_2.12-1.0.0.jar}
+      - SPARK_CONNECTOR_JAR=${SPARK_CONNECTOR_JAR:-gravitino-spark-connector-runtime-3.4_2.12-1.2.0.jar}
+      - NB_USER=jovyan
+      - NB_UID=1000
+      - NB_GID=100
+      - GRANT_SUDO=yes
     depends_on:
       gravitino:
         condition: service_healthy

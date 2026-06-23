@@ -7,7 +7,7 @@ services:
       - "8090:8090"
       - "9001:9001"
     environment:
-      - GRAVITINO_SERVICE_ADMIN=${GRAVITINO_SERVICE_ADMIN:-admin}
+      - GRAVITINO_SERVICE_ADMIN=${GRAVITINO_SERVICE_ADMIN:-gravitinoadmin}
       - GRAVITINO_BOOTSTRAP_DISABLED=true
       - API_ACCESS_KEY=QDOVDTLT2JLX8ZW
       - API_SECRET_KEY=SZX9M1FLJCV5UTAZK45G46PU4MMQ0G
@@ -15,19 +15,46 @@ services:
       - ./init/gravitino:/tmp/gravitino
       - ./init/common:/tmp/common
       - ./data/gravitino/db:/root/gravitino/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8090/api/version || exit 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
     restart: unless-stopped
+
+  postgresql:
+    image: postgres:15
+    container_name: playground-postgresql
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      ALLOW_IP_RANGE: 0.0.0.0/0
+    ports:
+      - "15432:5432"
+    volumes:
+      - ./init/postgres:/docker-entrypoint-initdb.d/
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1 -p 5432"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
 
   trino:
     image: apache/gravitino-playground:${TRINO_IMAGE_TAG}
     container_name: playground-trino
     depends_on:
-      - gravitino
+      gravitino:
+        condition: service_healthy
+      postgresql:
+        condition: service_healthy
     ports:
       - "18080:8080"
     environment:
       - GRAVITINO_HOST_IP=gravitino
       - GRAVITINO_HOST_PORT=8090
-      - GRAVITINO_METALAKE_NAME=${GRAVITINO_METALAKE_NAME:-metalake_demo}
+      - GRAVITINO_METALAKE_NAME=${GRAVITINO_METALAKE_NAME:-demoMetalake}
       - GRAVITINO_BASIC_AUTH=${GRAVITINO_BASIC_AUTH:-}
       - TRINO_USER=${TRINO_USER:-analyst}
       - TRINO_STANDALONE=true

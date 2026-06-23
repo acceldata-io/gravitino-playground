@@ -1,0 +1,149 @@
+<configuration>
+  <!-- Required for UnixAuthenticationService (-enableUnixAuth): setup normally writes these;
+       a full-file overlay must include them or credstore/SSL init fails on the main thread. -->
+  <property>
+    <name>ranger.usersync.credstore.filename</name>
+    <value>/opt/ranger/usersync/conf/rangerusersync.jceks</value>
+  </property>
+  <property>
+    <name>ranger.usersync.keystore.file</name>
+    <value>/opt/ranger/usersync/conf/cert/unixauthservice.jks</value>
+  </property>
+  <property>
+    <name>ranger.usersync.truststore.file</name>
+    <value></value>
+  </property>
+
+  <!-- Turn usersync on -->
+  <property>
+    <name>ranger.usersync.enabled</name>
+    <value>false</value>
+  </property>
+  <!-- Activate Admin Central source (either this...) -->
+  <property>
+    <name>ranger.usersync.sync.source</name>
+    <value>ADMIN_CENTRAL</value>
+  </property>
+  <!-- ...or set source.impl.class directly -->
+  <property>
+    <name>ranger.usersync.source.impl.class</name>
+    <value>org.apache.ranger.unixusersync.process.AdminCentralUserGroupBuilder</value>
+  </property>
+
+  <property>
+    <name>ranger.usersync.deletes.enabled</name>
+    <value>true</value>
+  </property>
+ 
+  <!-- Keep Ranger sink -->
+  <property>
+    <name>ranger.usersync.sink.impl.class</name>
+    <value>org.apache.ranger.unixusersync.process.PolicyMgrUserGroupBuilder</value>
+  </property>
+  <!-- Ranger admin (destination) -->
+  <property>
+    <name>ranger.usersync.policymanager.baseURL</name>
+    <value>http://ranger-admin:6080</value>
+  </property>
+  <property>
+    <name>ranger.usersync.policymgr.username</name>
+    <value>rangerusersync</value>
+  </property>
+  <property>
+    <name>ranger.usersync.policymgr.password</name>
+    <value>rangerR0cks!</value>
+  </property>
+  <!-- Required for getPolicyMgrPassword(): without policymgr.keystore in props, password is ignored and REST gets 401. -->
+  <property>
+    <name>ranger.usersync.policymgr.keystore</name>
+    <value>/opt/ranger/usersync/conf/rangerusersync.jceks</value>
+  </property>
+  <property>
+    <name>ranger.usersync.policymgr.alias</name>
+    <value>ranger.usersync.policymgr.password</value>
+  </property>
+  <!-- Admin Central (source) -->
+  <property>
+    <name>ranger.usersync.admincentral.base.url</name>
+    <value>https://acceldata.nvqoox.kaasmos.acceldata.tech</value>
+  </property>
+  <property>
+    <name>ranger.usersync.admincentral.users.path</name>
+    <value>/xdp-cp-service/api/identity/users</value>
+  </property>
+  <property>
+    <name>ranger.usersync.admincentral.groups.path</name>
+    <value>/xdp-cp-service/api/identity/groups</value>
+  </property>
+  <!-- Dot path to the user array (Admin Central envelope: data.users). -->
+  <property>
+    <name>ranger.usersync.admincentral.users.array.path</name>
+    <value>data.users</value>
+  </property>
+  <property>
+    <name>ranger.usersync.admincentral.groups.array.path</name>
+    <value>data.groups</value>
+  </property>
+  <!-- XDP auth mode -->
+  <property>
+    <name>ranger.usersync.admincentral.auth.type</name>
+    <value>xdp</value>
+  </property>
+  <!--
+    List GET /api/users does not include group membership. "roles" are not Ranger groups; do not map them.
+    Group membership is only on GET /api/users/{user-id}. Current AdminCentralUserGroupBuilder does not
+    call per-user URLs; leave groups.path unset (no separate /api/groups sync) unless you have a real
+    groups list API. Embedded memberships: set user.groups.field to a key present on each user object.
+  -->
+
+  <!-- Optional for paged APIs -->
+  <!-- <property>
+    <name>ranger.usersync.admincentral.pagination.page.size</name>
+    <value>200</value>
+  </property>
+  <property>
+    <name>ranger.usersync.admincentral.pagination.page.param</name>
+    <value>page</value>
+  </property>
+  <property>
+    <name>ranger.usersync.admincentral.pagination.size.param</name>
+    <value>size</value>
+  </property> -->
+  <!-- Optional payload mapping (defaults shown) -->
+  <property>
+    <name>ranger.usersync.admincentral.user.name.field</name>
+    <value>username</value>
+  </property>
+  <!-- Field on each list user holding group memberships (array). Omitted on list API => no links from list. -->
+  <property>
+    <name>ranger.usersync.admincentral.user.groups.field</name>
+    <value>groups</value>
+  </property>
+  <property>
+    <name>ranger.usersync.admincentral.group.name.field</name>
+    <value>name</value>
+  </property>
+  <property>
+    <name>ranger.usersync.admincentral.group.members.field</name>
+    <value>members</value>
+  </property>
+  <property>
+    <name>ranger.usersync.sleeptimeinmillisbetweensynccycle</name>
+    <value>100000</value>
+  </property>
+  <property>
+    <name>ranger.usersync.policymanager.testrun</name>
+    <value>true</value>
+  </property>
+  <property>
+    <name>ranger.usersync.admincentral.user.enabled.field</name>
+    <value>enabled</value>
+  </property>
+  <!-- Optional: run sync immediately when this file is touched -->
+  <!--
+  <property>
+    <name>ranger.usersync.force.sync.trigger.file</name>
+    <value>/var/run/ranger/force-usersync</value>
+  </property>
+  -->
+</configuration>

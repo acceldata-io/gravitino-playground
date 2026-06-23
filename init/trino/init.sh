@@ -21,6 +21,7 @@ trino_user="${TRINO_USER:-trino}"
 trino_cli_user_opts=(--user "${trino_user}")
 
 if [ "${TRINO_STANDALONE:-false}" = "true" ] || [ "${TRINO_STANDALONE:-false}" = "1" ]; then
+  sh /tmp/common/init_metalake_catalog.sh
   /etc/trino/update-trino-conf.sh
   nohup /usr/lib/trino/bin/run-trino &
   tail -f /dev/null

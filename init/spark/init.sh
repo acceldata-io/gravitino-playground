@@ -23,9 +23,10 @@ cp /tmp/spark/spark-env.sh /opt/spark/conf
 cp /tmp/spark/packages/iceberg-spark-runtime-3.4_2.12-1.5.2.jar /opt/spark/jars/iceberg-spark-runtime-3.4_2.12-1.5.2.jar
 cp /tmp/spark/packages/${SPARK_CONNECTOR_JAR} /opt/spark/jars/${SPARK_CONNECTOR_JAR}
 cp /tmp/spark/packages/mysql-connector-java-8.0.27.jar /opt/spark/jars/mysql-connector-java-8.0.27.jar
+cp /tmp/spark/packages/postgresql-42.2.7.jar /opt/spark/jars/postgresql-42.2.7.jar
 cp /tmp/spark/packages/kyuubi-spark-authz-shaded_2.12-1.9.2.jar /opt/spark/jars/kyuubi-spark-authz-shaded_2.12-1.9.2.jar
 export HOME="${HOME:-/tmp}"
 mkdir -p "${HOME}"
-pip install --no-cache-dir apache-gravitino==1.0.0
+pip install --no-cache-dir apache-gravitino==1.2.0
 sh /tmp/common/init_metalake_catalog.sh
 tail -f /dev/null

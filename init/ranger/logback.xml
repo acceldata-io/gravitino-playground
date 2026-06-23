@@ -18,6 +18,8 @@
   <logger name="org.apache.ranger.services.gravitino" level="debug" additivity="false">
     <appender-ref ref="xa_log_appender"/>
   </logger>
+  <logger name="org.apache.ranger.unixusersync.process.AdminCentralRestClient" level="DEBUG"/>
+  <logger name="org.apache.ranger.unixusersync.process.AdminCentralUserGroupBuilder" level="DEBUG"/>
 
   <root level="info">
     <appender-ref ref="xa_log_appender"/>

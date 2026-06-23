@@ -17,6 +17,20 @@
 # under the License.
 #
 
+SPARK_HOME="${SPARK_HOME:-/usr/local/spark}"
+
+# Copy connector JARs into the same directory as all other Spark JARs
+cp /tmp/spark-packages/${SPARK_CONNECTOR_JAR}                       "${SPARK_HOME}/jars/"
+cp /tmp/spark-packages/iceberg-spark-runtime-3.4_2.12-1.5.2.jar     "${SPARK_HOME}/jars/"
+cp /tmp/spark-packages/mysql-connector-java-8.0.27.jar               "${SPARK_HOME}/jars/"
+cp /tmp/spark-packages/postgresql-42.2.7.jar                        "${SPARK_HOME}/jars/"
+cp /tmp/spark-packages/kyuubi-spark-authz-shaded_2.12-1.9.2.jar      "${SPARK_HOME}/jars/"
+echo "Installed JARs into ${SPARK_HOME}/jars/"
+
+# Install spark-defaults.conf
+cp /tmp/gravitino/spark-defaults.conf "${SPARK_HOME}/conf/spark-defaults.conf"
+echo "Installed spark-defaults.conf"
+
 if [ -n "$(find /home/jovyan -maxdepth 1 -name "*.ipynb" -print -quit)" ]; then
     echo "Already have .ipynb files in the directory, skip copying"
 else
